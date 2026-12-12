@@ -15,7 +15,7 @@ import argparse, datetime, glob, json, os, re, sys
 from ssotlib import cli  # noqa: E402
 
 SSOT = os.path.expanduser('~/ssot')
-SKIP_MARK = re.compile(r'(退役|失效|历史|已迁|旧路径|待迁|改为|作废)')
+SKIP_MARK = re.compile(r'(退役|失效|历史|已迁|旧路径|待迁|改为|作废|已删|清理|删除)')
 # 只认"仓库内路径 / home 路径";HTTP 路由(/api/…)、片段(.kbignore)、通配一律跳过
 PATH_RX = re.compile(r'`(~/[\w.\-~/]+|(?:knowledge|lines|tools|profile|drafts|sessions|compile|inbox|S2-index|evidence|backups)/[\w.\-~/]+)`')
 LINK_RX = re.compile(r'\]\(([^)\s]+\.md)(?:#[^)]*)?\)')
@@ -24,6 +24,22 @@ LINK_RX = re.compile(r'\]\(([^)\s]+\.md)(?:#[^)]*)?\)')
 def parse_status(text):
     m = re.search(r'^> 状态:.*?最近[:：]\s*(\d{4}-\d{2}-\d{2})', text, re.M)
     return m.group(1) if m else None
+
+
+def _bases(text, root):
+    """相对路径的解析基准：ssot 根 + 线页状态行里的「现场」目录。
+
+    线页引用自己项目仓的 `tools/x.py` 是惯例；只按 ssot 根解析会把它们
+    全报成死路径（2026-12-12 实测 23 处里 18 处是这类误报）。
+    """
+    bases = [root]
+    m = re.search(r'现场[:：]\s*`([^`]+)`', text)
+    if m:
+        raw = os.path.expanduser(m.group(1).strip())
+        cand = os.path.dirname(raw) if os.path.splitext(raw)[1] else raw
+        if os.path.isdir(cand) and cand not in bases:
+            bases.append(cand)
+    return bases
 
 
 def check(path, now, root=SSOT):
@@ -44,6 +60,7 @@ def check(path, now, root=SSOT):
     with_crit = [l for l in todo if '判据' in l and 'owner' in l]
     issues['R2'] = [f'{len(with_crit)}/{len(todo)} 条带判据+owner'] if todo else []
     # R3
+    bases = _bases(text, root)
     for i, line in enumerate(text.splitlines(), 1):
         if SKIP_MARK.search(line):
             continue
@@ -52,8 +69,11 @@ def check(path, now, root=SSOT):
                 continue
             if '.' not in p.rsplit('/', 1)[-1]:      # 形如 lines/ssot-hub 的页面引用,非文件
                 continue
-            full = os.path.expanduser(p) if p.startswith('~') else os.path.join(root, p)
-            if not os.path.exists(full):
+            if p.startswith('~'):
+                ok = os.path.exists(os.path.expanduser(p))
+            else:
+                ok = any(os.path.exists(os.path.join(b, p)) for b in bases)
+            if not ok:
                 issues['R3'].append(f'L{i} 路径不存在: {p}')
     # R4
     for i, line in enumerate(text.splitlines(), 1):

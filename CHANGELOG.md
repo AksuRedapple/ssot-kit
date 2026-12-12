@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows Keep
 
 No unreleased changes yet.
 
+## [0.31.15] - 2026-12-12 — 接手面死路径按「现场」解析
+
+- **fix(lint)**: `sp_takeover_lint` 的相对路径不再只按 ssot 根解析：线页状态行里的「现场」目录（文件则取 dirname）一并作为基准。此前把线页引用**自己项目仓**的 `tools/*.py` 全报成死路径（25 页里 23 处误报占 18 处）
+- **feat(lint)**: `SKIP_MARK` 补 `已删`/`清理`/`删除`——描述「按用户令删除」的历史行不需要再核路径
+- 效果：真实死路径 23 → 0（含 6 处线页指针修正），`--strict` 也干净
+
 ## [0.31.14] - 2026-12-12 — 「0 条不等于通过」统一落地 + 注入包优先
 
 - **feat(cli)**: 新增 `reject_empty(label)`，空输入/空结果统一按仪器失败 `rc=2` 报，不再静默当成功
