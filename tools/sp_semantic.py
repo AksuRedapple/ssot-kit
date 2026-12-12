@@ -395,7 +395,9 @@ def run_search(query, top=8, path=None, role=None, expand=False, mode='dense'):
         raise RuntimeError(f'embed_error: {e}')
     Q /= (np.linalg.norm(Q, axis=1, keepdims=True) + 1e-9)
     t_enc = time.time() - t0
-    if not pack_fresh():
+    # 注入包（daemon 内存包 / 测试夹具）优先于磁盘包：override 存在时重建无意义，
+    # 且会按磁盘 pack 覆盖内存矩阵（2026-12-12）。
+    if _PACK_OVERRIDE is None and not pack_fresh():
         print('（向量包缺失/过期——重建中，仅此一次…）', file=sys.stderr, flush=True)
         try:
             build_pack_incremental(quiet=True)

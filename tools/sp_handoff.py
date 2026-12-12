@@ -100,8 +100,12 @@ def _triage_hook():
 def check(a=None):
     p = path()
     if not os.path.exists(p):
-        sys.exit(f'❌ 没有 handoff:{p}')
+        print(f'❌ 没有 handoff:{p}')
+        return 2
     txt = open(p, encoding='utf-8').read()
+    if not txt.strip():
+        print(f'[ERROR] handoff 为空: {p}；0 条不等于通过')
+        return 2
     secs = re.findall(r'^## (\d) ', txt, re.M)
     ok = True
     # 第 5 段是跨载体/跨 agent 的合法扩展；C1 只要求 1-4，不禁止 5。

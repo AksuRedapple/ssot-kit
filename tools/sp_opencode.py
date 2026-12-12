@@ -187,6 +187,10 @@ def main():
     con = conn(a.db)
     limit = None if a.all or a.limit == 0 else a.limit
     sessions = sessions_of(con, limit)
+    if not sessions:
+        con.close()
+        print('[ERROR] opencode: 0 个会话不等于通过')
+        return 2
     if a.list or a.dry_run:
         print(f"{'sid':10s}{'store':12s}{'更新':12s}{'目录':28s}标题")
         for s in sessions:

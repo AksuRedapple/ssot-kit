@@ -37,6 +37,12 @@ def warn_once(key, msg):
     print(f'⚠ {msg}', file=sys.stderr)
 
 
+def reject_empty(label):
+    """空输入/空结果不是成功；统一仪器失败 rc=2。"""
+    print(f'[ERROR] {label}: 0 条不等于通过', file=sys.stderr)
+    return EXIT_INSTRUMENT
+
+
 def base_parser(description=None, epilog=None, prog=None, root=True):
     """统一 argparse 基座；`root=True` 时带 `--root`（默认 ~/ssot）。"""
     ap = argparse.ArgumentParser(description=description, epilog=epilog, prog=prog,

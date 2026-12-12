@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows Keep
 
 No unreleased changes yet.
 
+## [0.31.14] - 2026-12-12 — 「0 条不等于通过」统一落地 + 注入包优先
+
+- **feat(cli)**: 新增 `reject_empty(label)`，空输入/空结果统一按仪器失败 `rc=2` 报，不再静默当成功
+- **fix(convert)**: `sp_convert` 转 `--src dsh` 时把 `sp_dsh.main()` 的返回码透传；`0 个待转换` / `0 个成功转换` 均返回 2（此前落到 0，覆盖审计会把「没读到」说成「没有新会话」）
+- **fix(opencode)**: 会话列表为空时返回 2（v2 库迁移后老表为空，正是这条静默假绿的源头）
+- **fix(handoff)**: handoff 缺失或内容为空返回 2，不再只打印一行后落 0
+- **fix(semantic)**: 向量包注入（daemon 内存包 / 测试夹具 `_PACK_OVERRIDE`）存在时不再按磁盘 pack 重建/覆盖
+
 ## [0.31.13] - 2026-11-28 — cold acquire 夹具确定性化
 
 - **fix(test)**: cold acquire 用例改用依赖注入假解释器，首次 probe 必失败、lease 出现后转 ready；真实 socket 热路径由独立用例覆盖，消除 CI 嵌套子进程网络差异

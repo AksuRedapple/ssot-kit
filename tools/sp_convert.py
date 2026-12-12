@@ -440,8 +440,7 @@ def main():
         if a.all: argv.append('--all')
         if a.sid: argv += ['--sid', a.sid]
         sys.argv = argv
-        sp_dsh.main()
-        return
+        return sp_dsh.main() or 0
 
     global S0, S1, CUR_SRC
     CUR_SRC = a.src
@@ -491,6 +490,10 @@ def main():
     elif not a.all:
         sys.exit('请给 --sid / --all / --incremental')
 
+    if not targets:
+        print(f'[ERROR] {a.src}: 0 个待转换会话不等于通过')
+        return 2
+
     converted = 0
     rows_total = 0
     for p in targets:
@@ -506,6 +509,11 @@ def main():
                              by_session=os.environ.get('SSOT_SESSION_ID') or os.environ.get('QODER_SESSION_ID'))
         print(f"📌 待索引：{d['sessions']} 会话 / ~{d['est_blocks']} 块（未结算）")
         print("   下一步：python3 tools/sp_index.py --incremental")
+    if converted == 0:
+        print(f'[ERROR] {a.src}: 目标均未成功转换；0 条不等于通过')
+        return 2
+    return 0
+
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main() or 0)
